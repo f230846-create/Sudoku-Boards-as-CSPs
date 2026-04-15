@@ -1,0 +1,103 @@
+import copy
+def print_board(board):
+    for row in board:
+        print(" ".join(str(num) for num in row))
+    print()
+def find_empty(board):
+    for i in range(9):
+        for j in range(9):
+            if board[i][j] == 0:
+                return (i, j)
+    return None
+def is_valid(board, row, col, num):
+    if num in board[row]:
+        return False
+    for i in range(9):
+        if board[i][col] == num:
+            return False
+    start_row = (row // 3) * 3
+    start_col = (col // 3) * 3
+
+    for i in range(3):
+        for j in range(3):
+            if board[start_row + i][start_col + j] == num:
+                return False
+    return True
+def ac3(board):
+    queue = []
+
+    for i in range(9):
+        for j in range(9):
+            queue.append((i, j))
+    while queue:
+        row, col = queue.pop(0)
+        if board[row][col] == 0:
+            possible = []
+
+            for num in range(1, 10):
+                if is_valid(board, row, col, num):
+                    possible.append(num)
+            if len(possible) == 1:
+                board[row][col] = possible[0]
+                for i in range(9):
+                    queue.append((row, i))
+                    queue.append((i, col))
+    return board
+def solve(board, counters):
+    counters["calls"] += 1
+
+    empty = find_empty(board)
+    if not empty:
+        return True
+    row, col = empty
+    for num in range(1, 10):
+        if is_valid(board, row, col, num):
+            board[row][col] = num
+            temp_board = copy.deepcopy(board)
+            ac3(temp_board)
+            if solve(temp_board, counters):
+                for i in range(9):
+                    for j in range(9):
+                        board[i][j] = temp_board[i][j]
+                return True
+            board[row][col] = 0
+
+    counters["failures"] += 1
+    return False
+def load_board(filename):
+    board = []
+    with open(filename, "r") as f:
+        for line in f:
+            board.append([int(x) for x in line.strip()])
+    return board
+def solve_sudoku_files(files):
+
+    for file in files:
+        print("====================================")
+        print("Solving:", file)
+        print("====================================\n")
+
+        board = load_board(file)
+
+        print("Original Board:")
+        print_board(board)
+        counters = {
+            "calls": 0,
+            "failures": 0
+        }
+        ac3(board)
+        solve(board, counters)
+        print("Solved Board:")
+        print_board(board)
+        print("Backtrack Calls:", counters["calls"])
+        print("Failures:", counters["failures"])
+        print("\n\n")
+if __name__ == "__main__":
+    sudoku_files = [
+        "easy.txt",
+        "medium.txt",
+        "hard.txt",
+        "veryhard.txt"
+    ]
+
+    solve_sudoku_files(sudoku_files)
